@@ -205,29 +205,37 @@ namespace geo
     // https://en.wikipedia.org/wiki/Smallest-circle_problem#Linear-time_solutions
     // Sometimes french wikipedia is better :)
     // https://fr.wikipedia.org/wiki/Probl%C3%A8me_du_cercle_minimum
-    geo::Sphere minisphere(std::vector<geo::Point>& points, int i, std::vector<geo::Point> r)
+    inline geo::Sphere minisphere_stack(const geo::Point* points, int n, int i, geo::Point (&r)[3], int r_size)
     {
-        if(i == points.size() || r.size() == 3)
+        if(i == n || r_size == 3)
         {
-            // printf("trivial case %d points\n", int(r.size()));
-            if( r.size() == 0) return geo::Sphere(geo::Point::zero(), -1);
-            if( r.size() == 1) return geo::Sphere(r[0], 0);
-            if( r.size() == 2) return geo::Sphere(r[0], r[1]);
-            if( r.size() == 3) return geo::Sphere(r[0], r[1], r[2]);
+            if( r_size == 0) return geo::Sphere(geo::Point::zero(), -1);
+            if( r_size == 1) return geo::Sphere(r[0], 0);
+            if( r_size == 2) return geo::Sphere(r[0], r[1]);
+            return geo::Sphere(r[0], r[1], r[2]);
         }
-        geo::Sphere s = minisphere(points, i+1, r);
+        geo::Sphere s = minisphere_stack(points, n, i+1, r, r_size);
         if(!s.contains(points[i]))
         {
-            r.push_back(points[i]);
-            s = minisphere(points, i+1, r);
+            r[r_size] = points[i];
+            s = minisphere_stack(points, n, i+1, r, r_size+1);
         }
         return s;
+    }
+
+    geo::Sphere minisphere(std::vector<geo::Point>& points, int i, std::vector<geo::Point> r)
+    {
+        geo::Point buf[3];
+        int r_size = (int)std::min<std::size_t>(r.size(), 3);
+        for(int k = 0; k < r_size; ++k) buf[k] = r[k];
+        return minisphere_stack(points.data(), (int)points.size(), i, buf, r_size);
     }
 
     geo::Sphere minisphere(std::vector<geo::Point>& points)
     {
         std::shuffle(points.begin(), points.end(), std::mt19937());
-        geo::Sphere s = minisphere(points, 0, std::vector<geo::Point>());
+        geo::Point buf[3];
+        geo::Sphere s = minisphere_stack(points.data(), (int)points.size(), 0, buf, 0);
         assert(s.r >= 0);
         return s;
     }

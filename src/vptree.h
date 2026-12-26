@@ -29,6 +29,7 @@ namespace vptree
 
         Tree( const std::vector<geo::Point>& data ) : points(data)
         {
+            nodes.reserve(points.size());
             root = build(0, points.size());
         }
 
@@ -48,7 +49,7 @@ namespace vptree
             geo::Point p = points[begin];
             auto compare = [&p](const geo::Point& a, const geo::Point& b) 
             {
-                return distance(p, a) < distance(p, b);
+                return distance2(p, a) < distance2(p, b);
             };
 
             int mid = (end + begin) / 2;
